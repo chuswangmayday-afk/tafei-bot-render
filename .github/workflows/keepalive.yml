@@ -1,0 +1,11 @@
+name: keepalive
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping Render health endpoint
+        run: curl -fsS -m 90 https://tafei-telegram-bot.onrender.com/ || curl -fsS -m 90 https://tafei-telegram-bot.onrender.com/
