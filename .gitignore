@@ -1,0 +1,10 @@
+state.json
+state.json.bak
+state.*.tmp
+service.log
+service.log.1
+service.lock
+backups/
+__pycache__/
+*.pyc
+.env

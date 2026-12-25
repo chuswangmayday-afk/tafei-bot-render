@@ -1,0 +1,7 @@
+state.json
+state.json.bak
+service.log
+backups/
+__pycache__/
+*.pyc
+.git/

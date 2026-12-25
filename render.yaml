@@ -1,0 +1,25 @@
+# Render Blueprint: free Web Service, Docker runtime.
+# Secrets are sync:false -> Render asks for them in the dashboard,
+# they are never stored in this repo.
+services:
+  - type: web
+    name: tafei-telegram-bot
+    runtime: docker
+    plan: free
+    region: singapore
+    healthCheckPath: /
+    envVars:
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: DEEPSEEK_API_KEY
+        sync: false
+      - key: GLM_API_KEY
+        sync: false
+      - key: MIMO_API_KEY
+        sync: false
+      - key: WEBHOOK_SECRET
+        sync: false
+      - key: UPSTASH_REDIS_REST_URL
+        sync: false
+      - key: UPSTASH_REDIS_REST_TOKEN
+        sync: false
