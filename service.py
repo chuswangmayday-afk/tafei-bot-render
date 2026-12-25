@@ -554,6 +554,12 @@ def _upstash_configured():
     return bool(_UPSTASH_URL and _UPSTASH_TOKEN)
 
 def _upstash_cmd(*args):
+    # pooled SESSION reuses the TLS connection; urllib paid a fresh
+    # handshake (~100ms+ from Render) on every state save
+    if SESSION is not None:
+        r = SESSION.post(_UPSTASH_URL, json=list(args), timeout=10,
+                         headers={"Authorization": f"Bearer {_UPSTASH_TOKEN}"})
+        return r.json().get("result")
     req = urllib.request.Request(
         _UPSTASH_URL, data=json.dumps(list(args)).encode(),
         headers={"Content-Type": "application/json",
@@ -647,9 +653,18 @@ def save_state_soon(st):
     _SAVE_TIMER[0].daemon = True
     _SAVE_TIMER[0].start()
 
+_LAST_PAYLOAD = [None, 0.0]  # payload, last local-file write time
 def save_state(st):
     with _STATE_LOCK:
         payload = json.dumps(st, ensure_ascii=False)
+        if payload == _LAST_PAYLOAD[0]:
+            return  # unchanged: skip file write + remote schedule entirely
+        _LAST_PAYLOAD[0] = payload
+        if _upstash_configured() and time.time() - _LAST_PAYLOAD[1] < 60:
+            _schedule_remote_save(payload)
+            return  # Upstash is source of truth; local file (ephemeral
+            # on Render, only for /backup fallback) refreshed once a minute
+        _LAST_PAYLOAD[1] = time.time()
         try:
             tmp = STATE.with_name(f"state.{threading.get_ident()}.tmp")
             tmp.write_text(payload, encoding="utf-8")
@@ -673,8 +688,10 @@ def fetch_page(url, timeout=45):
     if not lp.exists():  # Render: plain fetch + tag strip (no JS rendering)
         import html as _html
         req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-        with urllib.request.urlopen(req, timeout=timeout) as r:
-            raw = r.read(2_000_000).decode("utf-8", "ignore")
+        with urllib.request.urlopen(req, timeout=min(timeout, 25)) as r:
+            # 600KB is plenty for 6000 chars of text; reading/stripping
+            # 2MB on 0.1 CPU wastes seconds and memory
+            raw = r.read(600_000).decode("utf-8", "ignore")
         raw = re.sub(r"(?is)<(script|style|noscript)[^>]*>.*?</\1>", " ", raw)
         text = _html.unescape(re.sub(r"(?s)<[^>]+>", " ", raw))
         text = re.sub(r"[ \t]+", " ", text)
@@ -1391,7 +1408,7 @@ def handle(st, chat_id, user_id, text, msg=None):
         if not is_admin(st, user_id) or chat_id < 0:
             return "备份只能主人私聊获取。"
         _send_file(chat_id, "sendDocument", "document", "bot-state-backup.json",
-                   STATE.read_bytes(), caption="bot 状态备份（记忆/待办/设置）")
+                   json.dumps(st, ensure_ascii=False).encode(), caption="bot 状态备份（记忆/待办/设置）")
         return None
     if cmd == "/export":
         lines = ["大肥鱼 bot 数据导出", "", "【记忆】"] + (st["memories"] or ["（无）"])
@@ -2181,10 +2198,14 @@ def process_message(st, chat_id, user_id, text, msg, is_group):
                     not text.strip().startswith("/")
                     or text.strip().split(" ")[0].split("@")[0].lower() in AI_CMDS):
                 def _send_placeholder():
-                    try:
-                        tg("sendChatAction", {"chat_id": chat_id, "action": "typing"}, timeout=10)
-                    except Exception:
-                        pass
+                    # typing + placeholder in parallel: two round-trips
+                    # overlap instead of stacking (~0.2s saved on Render)
+                    def _typing():
+                        try:
+                            tg("sendChatAction", {"chat_id": chat_id, "action": "typing"}, timeout=10)
+                        except Exception:
+                            pass
+                    threading.Thread(target=_typing, daemon=True).start()
                     try:
                         placeholder_box["id"] = send(
                             chat_id, "🐟 …", reply_to=msg.get("message_id") if is_group else None)
@@ -2708,18 +2729,26 @@ def run_webhook():
         print("WARNING: WEBHOOK_SECRET not set; /webhook will reject all "
               "requests until it is configured.", flush=True)
     q = queue.Queue()
+    _seen_lock = threading.Lock()
     def worker():
         while True:
             upd = q.get()
             try:
                 uid = upd.get("update_id")
-                if isinstance(uid, int) and uid < st.get("offset", 0):
-                    continue  # Telegram retry of an already-handled update
+                with _seen_lock:
+                    if isinstance(uid, int) and uid < st.get("offset", 0):
+                        continue  # Telegram retry of an already-handled update
+                    if isinstance(uid, int):
+                        st["offset"] = max(st.get("offset", 0), uid + 1)
                 handle_update(st, upd)
-                save_state(st)
+                save_state_soon(st)  # debounced; was a file write per update
             except Exception as e:
                 print("webhook dispatch error:", repr(e), flush=True)
-    threading.Thread(target=worker, daemon=True).start()
+    # 4 dispatch threads: one slow synchronous update (callback cmd,
+    # welcome/anti-spam sends) no longer blocks the next message's
+    # placeholder; per-chat order still enforced by chat_lock
+    for _ in range(4):
+        threading.Thread(target=worker, daemon=True).start()
     port = int(os.environ.get("PORT", "10000"))
     server = ThreadingHTTPServer(("0.0.0.0", port),
                                  make_webhook_handler(st, q.put))
