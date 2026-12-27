@@ -2463,6 +2463,18 @@ def _bootstrap():
     save_state(st)
     try:
         tg("setMyName", {"name": "塔菲"}, timeout=15)
+        tg("setMyCommands", {"commands": [
+            {"command": "help", "description": "🏠 主页（点按钮选功能）"},
+            {"command": "model", "description": "🤖 选模型（按公司）"},
+            {"command": "search", "description": "🔍 联网搜索"},
+            {"command": "fetch", "description": "🔗 抓网页总结"},
+            {"command": "todo", "description": "✅ 加待办"},
+            {"command": "remind", "description": "⏰ 定时提醒"},
+            {"command": "rate", "description": "💱 汇率"},
+            {"command": "weather", "description": "🌤️ 天气"},
+            {"command": "status", "description": "📊 状态"},
+            {"command": "reset", "description": "🧹 清除对话记忆"},
+        ]}, timeout=15)
     except Exception:
         pass
     print(f"[{time.strftime('%m-%d %H:%M:%S')}] bot service started, owner: {st['owner']}, boot #{boots['n']} today", flush=True)
