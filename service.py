@@ -2720,7 +2720,7 @@ def make_webhook_handler(st, dispatch):
                 self._reply(200, {"ok": True, "latest": _room_signal_latest()})
                 return
             if parsed.path in ("/", "/health"):
-                self._reply(200, {"ok": True, "bot": BOT_USERNAME,
+                self._reply(200, {"ok": True, "version": "2026-12-27-mention", "bot": BOT_USERNAME,
                                   "mode": "webhook",
                                   "state": "upstash" if _upstash_configured() else "local-file"})
                 return
