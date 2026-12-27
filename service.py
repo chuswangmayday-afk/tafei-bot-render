@@ -388,12 +388,13 @@ MODELS = {
     "hy3": "混元 hy3 (mirai)",
     "mglm": "GLM-5.3-Flash (mirai)",
     "rp": "DeepSeek V4.1 Flash (RouterPlus)",
+    "dpro": "DeepSeek V4.1 Pro (官方)",
 }
 
 
 MODEL_GROUPS = [
     ("auto", "🤖 自动调度", [("auto", "自动调度 · 官方混合")]),
-    ("deepseek", "DeepSeek 公司", [("flash", "V4.1 Flash · 官方"), ("mflash", "V4 Flash · mirai"), ("mpro", "V4 Pro · mirai"), ("rp", "V4.1 Flash · RouterPlus")]),
+    ("deepseek", "DeepSeek 公司", [("flash", "V4.1 Flash · 官方"), ("mflash", "V4 Flash · mirai"), ("mpro", "V4 Pro · mirai"), ("rp", "V4.1 Flash · RouterPlus"), ("dpro", "V4.1 Pro · 官方")]),
     ("anthropic", "Anthropic 公司", [("opus", "Claude Opus 5.5 · mwapi"), ("sonnet", "Claude Sonnet 4.6 · mwapi"), ("sonnet5", "Claude Sonnet 5 · mwapi")]),
     ("zhipu", "智谱公司", [("glm", "GLM-5.3-Flash · 官方"), ("mglm", "GLM-5.3-Flash · mirai")]),
     ("xiaomi", "小米公司", [("mimo", "MiMo-V2.6-Pro · 官方"), ("mimoflash", "MiMo-V2.6-Flash · 官方")]),
@@ -605,10 +606,17 @@ def _call_model_inner(choice, messages):
         reply, usage = _chat_api("https://api.mwapi.dev/v1/chat/completions",
                                  "custom.mwapi", "api.mwapi.dev", "claude-opus-5-5", messages, max_tokens=1500)
         return reply + f"\n【Opus·{cost_line('claude-opus-4-8', usage)}】"
-    ds_model = "deepseek-v4-pro" if choice == "pro" else "deepseek-flash"
-    reply, usage = _chat_api("https://api.deepseek.com/chat/completions",
-                             "custom.deepseek2", "api.deepseek.com", ds_model, messages)
-    label = "DS-Pro" if choice == "pro" else "DS-Flash"
+    ds_model = "deepseek-v4.1-pro" if choice == "dpro" else "deepseek-v4-pro" if choice == "pro" else "deepseek-flash"
+    try:
+        reply, usage = _chat_api("https://api.deepseek.com/chat/completions",
+                                 "custom.deepseek2", "api.deepseek.com", ds_model, messages)
+    except Exception:
+        if choice != "dpro":
+            raise
+        ds_model = "deepseek-v4-pro"
+        reply, usage = _chat_api("https://api.deepseek.com/chat/completions",
+                                 "custom.deepseek2", "api.deepseek.com", ds_model, messages)
+    label = "DS-4.1Pro" if choice == "dpro" else "DS-Pro" if choice == "pro" else "DS-Flash"
     return reply + f"\n【{label}·{cost_line(ds_model, usage)}】"
 
 # --- state persistence: Upstash Redis REST (Render) or local file -------
@@ -1833,7 +1841,7 @@ def handle(st, chat_id, user_id, text, msg=None):
         choice = arg.lower().replace("-", "").replace("_", "")
         if choice == "pro":
             return "DS Pro 是锁定模型，只能用 /pro 问题 单次调用，不能设为默认喵。"
-        aliases = {"auto": "auto", "flash": "flash", "glm": "glm", "glm53": "glm", "mimo": "mimo", "mimoflash": "mimoflash", "mf": "mimoflash", "opus": "opus", "sonnet": "sonnet", "sonnet5": "sonnet5", "claude": "opus", "kimi": "kimi", "mpro": "mpro", "mflash": "mflash", "qwen": "qwen", "hy3": "hy3", "mglm": "mglm", "rp": "rp", "routerplus": "rp"}
+        aliases = {"auto": "auto", "flash": "flash", "glm": "glm", "glm53": "glm", "mimo": "mimo", "mimoflash": "mimoflash", "mf": "mimoflash", "opus": "opus", "sonnet": "sonnet", "sonnet5": "sonnet5", "claude": "opus", "kimi": "kimi", "mpro": "mpro", "mflash": "mflash", "qwen": "qwen", "hy3": "hy3", "mglm": "mglm", "rp": "rp", "routerplus": "rp", "dpro": "dpro"}
         if choice in aliases:
             st["default_model"] = aliases[choice]; save_state(st)
             return f"已切换默认模型为 {MODELS[aliases[choice]]}。"
@@ -1910,7 +1918,7 @@ def handle(st, chat_id, user_id, text, msg=None):
         return megaseek([{"role": "system", "content": SYSTEM},
                          {"role": "user", "content": arg}], model="mimoflash")
     _mirai_cmds = {"/kimi": "kimi", "/mpro": "mpro", "/mflash": "mflash",
-                   "/qwen": "qwen", "/hy3": "hy3", "/mglm": "mglm", "/rp": "rp"}
+                   "/qwen": "qwen", "/hy3": "hy3", "/mglm": "mglm", "/rp": "rp", "/dpro": "dpro"}
     if cmd in _mirai_cmds:
         if not arg:
             return taffy_err("你没写问题", f"{cmd} 你的问题")
