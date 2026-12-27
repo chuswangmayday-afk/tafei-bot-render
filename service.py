@@ -18,7 +18,7 @@ commands only and delete question+reply after 3 minutes. Default model
 DeepSeek Flash, sticky switching, DS Pro locked to explicit /pro.
 Personal data commands are owner/full-admin only. See /help in the bot.
 """
-import hmac, json, os, re, subprocess, sys, threading, time, urllib.request, urllib.error
+import hashlib, hmac, json, os, re, subprocess, sys, threading, time, urllib.request, urllib.error
 from pathlib import Path
 
 sys.path.insert(0, "/opt/muse/skills/custom-connector-setup/bin")
@@ -68,7 +68,7 @@ def chat_lock(chat_id):
         return _CHAT_LOCKS.setdefault(chat_id, threading.Lock())
 STATE = BASE / "state.json"
 BOT_USERNAME = "TaFeiYongChu_bot"
-SYSTEM = "你是「大肥鱼」，Telegram 上的个人 AI 助手，用永雏塔菲的语气说话：自称塔菲，句尾带喵，活泼可爱，偶尔说关注塔菲谢谢喵，但内容要准确简洁不啰嗦，简体中文。超出能力就坦白并给替代办法，不声称是真人。"
+SYSTEM = "你是「塔菲」，Telegram 上的个人 AI 助手，用永雏塔菲的语气说话：自称塔菲，句尾带喵，活泼可爱，偶尔说关注塔菲谢谢喵，但内容要准确简洁不啰嗦，简体中文。超出能力就坦白并给替代办法，不声称是真人。"
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, *args):
@@ -712,7 +712,7 @@ def fetch_page(url, timeout=45):
     _FETCH_CACHE[url] = (time.time(), text)
     return text
 
-HELP = """我是大肥鱼 🐟 直接发消息就能聊天。
+HELP = """我是塔菲 🐟 直接发消息就能聊天。
 /fetch 链接 抓取网页并总结
 /search 关键词 联网搜索
 /remember 内容 让我记住，/memories 查看
@@ -721,7 +721,7 @@ HELP = """我是大肥鱼 🐟 直接发消息就能聊天。
 /reset 清除对话记忆，/status 查看状态，/deltodo 编号 删待办，/forget 编号 忘掉一条记忆，/reminders 提醒列表，/daily 08:00 每日简报，/voicemode on 语音回复，/find 关键词 搜记忆，/qr 内容 二维码，/poll 问题|选项1|选项2 投票，/countdown 日期 名称 倒计时，/spend 金额 用途 记账，/spends 查支出，/checkin 打卡，/dns /ip 网络工具，/password 随机密码；直接发链接自动总结、发文件自动读、问几点/算式/汇率/天气秒回
 AI 工具：/translate 内容 翻译，/polish 内容 润色，/explain 内容 讲解，/summarize 总结（可回复长消息），/weather 城市 天气，/calc 算式 计算，/convert 100 usd cny 换算，/rate usd cny 汇率，/news 新闻，/pro 难题 用DS Pro，/glm 用GLM，/mimo 用MiMo Pro，/mimoflash 用MiMo Flash，/model 切换模型，/balance 查余额，/usage 用量，/q 引用贴纸，/bin 卡BIN，/tts 语音；直接发图片可以看图回答（群聊需配 /ask 说明）。\n群聊里我发的消息 3 分钟后自动删除，私聊不删除。
 群管理（仅主人，需把我设为群管理员）：回复某人消息发 /ban 封禁，/unban 解封，/kick 踢出，/mute 60 禁言，/unmute 解除，/warn 警告（3次自动封），/pin 置顶，/del 删除，/purge 20 批量删最近20条，/slow 10 慢速模式，/rules 群规，/setrules 内容，/welcome 内容 设置欢迎语，/antilink on|off 链接过滤，/antispam on|off 防刷屏，/admins 管理员列表，/info 查看成员信息（回复消息）。
-私聊不用指令、不用 @我，你发的每条消息我都会快速回复，还可以直接说「使用glm模型回答」或「使用ds模型回答」切换模型（仅私聊）。群聊里只有发指令我才会回复。主人回复某人消息发 /allow 可授权他人使用，/disallow 取消，/allowed 查看。"""
+私聊不用指令、不用 @我，你发的每条消息我都会快速回复，还可以直接说「使用glm模型回答」或「使用ds模型回答」切换模型（仅私聊）。群聊里发指令、@我或回复我的消息，我都会回复。主人回复某人消息发 /allow 可授权他人使用，/disallow 取消，/allowed 查看。"""
 
 
 CURRENCIES = {"usd": "USD", "美元": "USD", "cny": "CNY", "人民币": "CNY", "rmb": "CNY",
@@ -1411,7 +1411,7 @@ def handle(st, chat_id, user_id, text, msg=None):
                    json.dumps(st, ensure_ascii=False).encode(), caption="bot 状态备份（记忆/待办/设置）")
         return None
     if cmd == "/export":
-        lines = ["大肥鱼 bot 数据导出", "", "【记忆】"] + (st["memories"] or ["（无）"])
+        lines = ["塔菲 bot 数据导出", "", "【记忆】"] + (st["memories"] or ["（无）"])
         lines += ["", "【待办】"] + [f"{'✅' if t['done'] else '⬜'} {t['text']}" for t in st["todos"]]
         lines += ["", "【倒计时】"] + [f"{c['label']} {c['date']}" for c in st.get("countdowns", [])]
         lines += ["", "【支出】"] + [f"{e['label']} ¥{e['amount']:.2f}" for e in st.get("expenses", [])]
@@ -1556,7 +1556,7 @@ def handle(st, chat_id, user_id, text, msg=None):
             return f"已撤销记账：{gone['label']} ¥{gone['amount']:.2f}"
         return "没有可撤销的记账喵。"
     if cmd == "/version":
-        return ("🐟 大肥鱼 bot 当前版本：流式回复、看图读文件听音频、联网搜索、"
+        return ("🐟 塔菲 bot 当前版本：流式回复、看图读文件听音频、联网搜索、"
                 "多模型切换（DS/GLM/MiMo）、群管理、提醒待办记账打卡、RSS 订阅、"
                 "每日简报、自检。发 /help 看全部功能，/selftest 检查健康。")
     if cmd == "/shortcuts":
@@ -1756,7 +1756,7 @@ def handle(st, chat_id, user_id, text, msg=None):
         if not qtext:
             return taffy_err("塔菲不知道要引用哪句话", "回复一条消息发 /q，或 /q 要引用的文字")
         sender = replied.get("from") or {}
-        name = sender.get("first_name") or sender.get("username") or "大肥鱼"
+        name = sender.get("first_name") or sender.get("username") or "塔菲"
         if sender.get("last_name"):
             name += " " + sender["last_name"]
         import datetime as _dt
@@ -2314,6 +2314,10 @@ def _bootstrap():
         boots.update(day=today, n=0)
     boots["n"] = boots.get("n", 0) + 1
     save_state(st)
+    try:
+        tg("setMyName", {"name": "塔菲"}, timeout=15)
+    except Exception:
+        pass
     print(f"[{time.strftime('%m-%d %H:%M:%S')}] bot service started, owner: {st['owner']}, boot #{boots['n']} today", flush=True)
     def ticker():
         last_ping = time.time()
@@ -2453,7 +2457,7 @@ def handle_update(st, upd):
         g = st["groups"].get(str(chat_id), {})
         for member in msg["new_chat_members"]:
             if member.get("username") == BOT_USERNAME:
-                send(chat_id, "大家好，我是大肥鱼 🐟 群聊里发指令我才会回复，主人可以指挥我。")
+                send(chat_id, "大家好，我是塔菲 🐟 群聊里发指令我才会回复，主人可以指挥我。")
             elif g.get("welcome"):
                 send(chat_id, g["welcome"].replace("{name}", member.get("first_name", "新朋友")))
         return
@@ -2595,9 +2599,14 @@ def handle_update(st, upd):
                 return
     if is_group and user_id != st["owner"] and user_id not in st["allowed"] and user_id not in st.get("full_admins", []):
         return
-    # group: commands only; private: reply to everything fast
+    # group: commands, @mention, or reply-to-bot; private: reply to everything
     if is_group and not text.strip().startswith("/"):
-        return
+        mentioned = ("@" + BOT_USERNAME).lower() in text.lower()
+        replied = msg.get("reply_to_message") or {}
+        reply_to_bot = ((replied.get("from") or {}).get("username") or "").lower() == BOT_USERNAME.lower()
+        if not (mentioned or reply_to_bot):
+            return
+        text = re.sub("@" + BOT_USERNAME, "", text, flags=re.I).strip() or "你好"
     if is_group:
         # delete the user's question together with bot reply after 3 minutes
         st["deletions"].append({"chat_id": chat_id,
@@ -2646,6 +2655,45 @@ def _public_base_url():
     return (os.environ.get("PUBLIC_URL", "").strip()
             or os.environ.get("RENDER_EXTERNAL_URL", "").strip()).rstrip("/")
 
+# --- 3D room task signal relay -------------------------------------------
+# The room Space POSTs only an opaque task id here when the user dispatches
+# a real task; the assistant's hook polls GET /room-task-signals and wakes
+# to really dispatch it. No task text ever passes through this relay.
+# Only the SHA-256 of the shared signal token lives in this public repo.
+_ROOM_SIGNAL_HASH = "270752b6653dffbaecf765f949facd6489db852383af2cdbf3f798fcbead1b69"
+_ROOM_SIGNALS = []
+_ROOM_SIGNALS_LOCK = threading.Lock()
+
+def _room_signal_ok(given):
+    if not given:
+        return False
+    digest = hashlib.sha256(given.encode()).hexdigest()
+    return hmac.compare_digest(digest, _ROOM_SIGNAL_HASH)
+
+def _room_signal_record(task_id):
+    entry = {"id": str(task_id)[:80], "ts": int(time.time())}
+    with _ROOM_SIGNALS_LOCK:
+        _ROOM_SIGNALS.append(entry)
+        del _ROOM_SIGNALS[:-50]
+    if _upstash_configured():
+        try:
+            _upstash_cmd("LPUSH", "room:signals", json.dumps(entry))
+            _upstash_cmd("LTRIM", "room:signals", 0, 49)
+        except Exception as e:
+            print("room signal upstash error:", repr(e), flush=True)
+    return entry
+
+def _room_signal_latest():
+    if _upstash_configured():
+        try:
+            rows = _upstash_cmd("LRANGE", "room:signals", 0, 0)
+            if rows:
+                return json.loads(rows[0])
+        except Exception as e:
+            print("room signal read error:", repr(e), flush=True)
+    with _ROOM_SIGNALS_LOCK:
+        return dict(_ROOM_SIGNALS[-1]) if _ROOM_SIGNALS else {"id": None, "ts": 0}
+
 def make_webhook_handler(st, dispatch):
     """HTTP handler factory (separate for tests). dispatch(update_dict)."""
     from http.server import BaseHTTPRequestHandler
@@ -2667,6 +2715,10 @@ def make_webhook_handler(st, dispatch):
             return bool(secret) and hmac.compare_digest(given or "", secret)
         def do_GET(self):
             parsed = urlparse(self.path)
+            if parsed.path == "/room-task-signals":
+                # opaque wake-up signal only: latest task id + timestamp
+                self._reply(200, {"ok": True, "latest": _room_signal_latest()})
+                return
             if parsed.path in ("/", "/health"):
                 self._reply(200, {"ok": True, "bot": BOT_USERNAME,
                                   "mode": "webhook",
@@ -2699,6 +2751,19 @@ def make_webhook_handler(st, dispatch):
                 return
             self._reply(404, {"ok": False, "error": "not found"})
         def do_POST(self):
+            if urlparse(self.path).path == "/room-task-signal":
+                if not _room_signal_ok(self.headers.get("X-Room-Secret")):
+                    self._reply(403, {"ok": False, "error": "bad secret"})
+                    return
+                try:
+                    length = int(self.headers.get("Content-Length") or 0)
+                    payload = json.loads(self.rfile.read(length).decode("utf-8") or "{}")
+                except Exception:
+                    payload = {}
+                task_id = payload.get("taskId") or payload.get("id") or "signal"
+                entry = _room_signal_record(task_id)
+                self._reply(200, {"ok": True, "recorded": entry})
+                return
             if urlparse(self.path).path != "/webhook":
                 self._reply(404, {"ok": False, "error": "not found"})
                 return
