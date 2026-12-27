@@ -376,7 +376,7 @@ MODELS = {
     "glm": "GLM-5.3-Flash",
     "mimo": "MiMo-V2.6-Pro",
     "mimoflash": "MiMo-V2.6-Flash",
-    "opus": "Claude Opus (mwapi)",
+    "opus": "Claude Opus 5.5 (mwapi)",
     "sonnet": "Claude Sonnet 4.6 (mwapi)",
     "sonnet5": "Claude Sonnet 5 (mwapi)",
 }
@@ -552,7 +552,7 @@ def _call_model_inner(choice, messages):
         return reply + f"\n【Sonnet·{cost_line('claude-sonnet-4-6', usage)}】"
     if choice == "opus":
         reply, usage = _chat_api("https://api.mwapi.dev/v1/chat/completions",
-                                 "custom.mwapi", "api.mwapi.dev", "claude-opus-4-8", messages, max_tokens=1500)
+                                 "custom.mwapi", "api.mwapi.dev", "claude-opus-5-5", messages, max_tokens=1500)
         return reply + f"\n【Opus·{cost_line('claude-opus-4-8', usage)}】"
     ds_model = "deepseek-v4-pro" if choice == "pro" else "deepseek-flash"
     reply, usage = _chat_api("https://api.deepseek.com/chat/completions",
