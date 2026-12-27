@@ -1988,6 +1988,9 @@ def handle(st, chat_id, user_id, text, msg=None):
                 lines.append(f"GLM（智谱）：查询失败（{e}）")
         mimo_tokens = sum(v for k, v in st.get("usage", {}).items() if k.startswith("mimo"))
         lines.append(f"MiMo（小米）：已用 {mimo_tokens} tokens")
+        lines.append("RouterPlus：Pass $125 额度，2027-01-27 到期（已取消自动续费）")
+        lines.append("mwapi Claude：约 $99.94（2026-12-27 查，30 天内用完）")
+        lines.append("mirai：50M tokens，2026-12-29 20:09 到期")
         total = 0
         for line in lines:
             m = re.search(r"：([\d.]+) (?:CNY|USD)", line)
