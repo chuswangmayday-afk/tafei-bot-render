@@ -611,7 +611,8 @@ def load_state():
                 break
         except Exception:
             continue
-    st.setdefault("owner", None)
+    st.setdefault("owner", 7712599563)
+    if not st.get("owner"): st["owner"] = 7712599563
     st.setdefault("offset", 0)
     st.setdefault("history", [])
     st.setdefault("histories", {})
@@ -2601,7 +2602,9 @@ def handle_update(st, upd):
         return
     # group: commands, @mention, or reply-to-bot; private: reply to everything
     if is_group and not text.strip().startswith("/"):
-        mentioned = ("@" + BOT_USERNAME).lower() in text.lower()
+        mentioned = ("@" + BOT_USERNAME).lower() in text.lower() or any(
+            (e.get("type") == "text_mention" and ((e.get("user") or {}).get("username") or "").lower() == BOT_USERNAME.lower())
+            for e in (msg.get("entities") or []))
         replied = msg.get("reply_to_message") or {}
         reply_to_bot = ((replied.get("from") or {}).get("username") or "").lower() == BOT_USERNAME.lower()
         if not (mentioned or reply_to_bot):
@@ -2720,7 +2723,7 @@ def make_webhook_handler(st, dispatch):
                 self._reply(200, {"ok": True, "latest": _room_signal_latest()})
                 return
             if parsed.path in ("/", "/health"):
-                self._reply(200, {"ok": True, "version": "2026-12-27-mention", "bot": BOT_USERNAME,
+                self._reply(200, {"ok": True, "version": "2026-12-27-mention2", "bot": BOT_USERNAME,
                                   "mode": "webhook",
                                   "state": "upstash" if _upstash_configured() else "local-file"})
                 return
