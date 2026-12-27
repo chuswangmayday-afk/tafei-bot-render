@@ -812,7 +812,7 @@ def _help_menu():
     return {"inline_keyboard": [
         [{"text": "🤖 模型", "callback_data": "cmd:/model"}, {"text": "🧰 工具", "callback_data": "help:tools"}],
         [{"text": "📅 生活", "callback_data": "help:life"}, {"text": "👥 群聊", "callback_data": "help:group"}],
-        [{"text": "⚙️ 我的", "callback_data": "help:mine"}, {"text": "📊 状态", "callback_data": "cmd:/status"}]]}
+        [{"text": "⚙️ 我的", "callback_data": "help:mine"}, {"text": "状态", "callback_data": "cmd:/status"}]]}
 
 
 CURRENCIES = {"usd": "USD", "美元": "USD", "cny": "CNY", "人民币": "CNY", "rmb": "CNY",
@@ -2464,16 +2464,16 @@ def _bootstrap():
     try:
         tg("setMyName", {"name": "塔菲"}, timeout=15)
         _cmds = [
-            {"command": "help", "description": "🏠 主页（点按钮选功能）"},
-            {"command": "model", "description": "🤖 选模型（按公司）"},
-            {"command": "search", "description": "🔍 联网搜索"},
-            {"command": "fetch", "description": "🔗 抓网页总结"},
-            {"command": "todo", "description": "✅ 加待办"},
-            {"command": "remind", "description": "⏰ 定时提醒"},
-            {"command": "rate", "description": "💱 汇率"},
-            {"command": "weather", "description": "🌤️ 天气"},
-            {"command": "status", "description": "📊 状态"},
-            {"command": "reset", "description": "🧹 清除对话记忆"},
+            {"command": "help", "description": "主页"},
+            {"command": "model", "description": "选模型"},
+            {"command": "search", "description": "联网搜索"},
+            {"command": "fetch", "description": "抓网页总结"},
+            {"command": "todo", "description": "加待办"},
+            {"command": "remind", "description": "定时提醒"},
+            {"command": "rate", "description": "汇率"},
+            {"command": "weather", "description": "天气"},
+            {"command": "status", "description": "状态"},
+            {"command": "reset", "description": "清除对话记忆"},
         ]
         for _scope in (None, {"type": "all_private_chats"}, {"type": "all_group_chats"}, {"type": "all_chat_administrators"}):
             _payload = {"commands": _cmds}
