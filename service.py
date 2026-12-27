@@ -36,7 +36,8 @@ STARTED_AT = time.time()
 # credential id -> environment variable (Render); unset = local surrogate
 _ENV_KEYS = {"custom.deepseek2": "DEEPSEEK_API_KEY",
              "custom.glm": "GLM_API_KEY",
-             "custom.mimo": "MIMO_API_KEY"}
+             "custom.mimo": "MIMO_API_KEY",
+             "custom.mwapi": "MWAPI_API_KEY"}
 def _env_key(credential):
     name = _ENV_KEYS.get(credential)
     return (os.environ.get(name, "").strip() or None) if name else None
@@ -375,6 +376,8 @@ MODELS = {
     "glm": "GLM-5.3-Flash",
     "mimo": "MiMo-V2.6-Pro",
     "mimoflash": "MiMo-V2.6-Flash",
+    "opus": "Claude Opus (mwapi)",
+    "sonnet": "Claude Sonnet (mwapi)",
 }
 
 ROUTING_RULES = """多模型协作规则：GLM-5.3-Flash 负责中文写作/润色/总结/规划/审查/日常问答；DeepSeek-V4.1-Flash 负责编码/推理/排障/数学。DeepSeek-V4-Pro 默认禁用，仅用户明确点名时单次使用，之后自动回落。"""
@@ -538,6 +541,14 @@ def _call_model_inner(choice, messages):
         reply, usage = _chat_api("https://open.bigmodel.cn/api/paas/v4/chat/completions",
                                  "custom.glm", "open.bigmodel.cn", "glm-5.3-flash", messages, max_tokens=600 if getattr(_TLS, "simple", False) else 1200)
         return reply + f"\n【GLM·{cost_line('glm-5.3-flash', usage)}】"
+    if choice == "sonnet":
+        reply, usage = _chat_api("https://api.mwapi.dev/v1/chat/completions",
+                                 "custom.mwapi", "api.mwapi.dev", "claude-sonnet-4-6", messages, max_tokens=1500)
+        return reply + f"\n【Sonnet·{cost_line('claude-sonnet-4-6', usage)}】"
+    if choice == "opus":
+        reply, usage = _chat_api("https://api.mwapi.dev/v1/chat/completions",
+                                 "custom.mwapi", "api.mwapi.dev", "claude-opus-4-8", messages, max_tokens=1500)
+        return reply + f"\n【Opus·{cost_line('claude-opus-4-8', usage)}】"
     ds_model = "deepseek-v4-pro" if choice == "pro" else "deepseek-flash"
     reply, usage = _chat_api("https://api.deepseek.com/chat/completions",
                              "custom.deepseek2", "api.deepseek.com", ds_model, messages)
@@ -1825,6 +1836,16 @@ def handle(st, chat_id, user_id, text, msg=None):
             return taffy_err("你没写问题", "/mimoflash 你的问题")
         return megaseek([{"role": "system", "content": SYSTEM},
                          {"role": "user", "content": arg}], model="mimoflash")
+    if cmd == "/sonnet":
+        if not arg:
+            return taffy_err("你没写问题", "/sonnet 你的问题")
+        return megaseek([{"role": "system", "content": SYSTEM},
+                         {"role": "user", "content": arg}], model="sonnet")
+    if cmd == "/opus":
+        if not arg:
+            return taffy_err("你没写问题", "/opus 你的问题")
+        return megaseek([{"role": "system", "content": SYSTEM},
+                         {"role": "user", "content": arg}], model="opus")
     if cmd == "/pro":
         if not arg:
             return taffy_err("你没写难题，Pro 也没办法喵", "/pro 你的难题")
@@ -2205,7 +2226,7 @@ def _is_instant(text):
     if re.fullmatch(r"(我叫|我喜欢|我住在|我的生日是|我最喜欢|我讨厌)[^，。！？!?]{1,40}[。！!？? ]?", t): return True
     return False
 
-AI_CMDS = ("/ask", "/问", "/glm", "/mimo", "/mimoflash", "/mf", "/pro",
+AI_CMDS = ("/ask", "/问", "/opus", "/sonnet", "/glm", "/mimo", "/mimoflash", "/mf", "/pro",
            "/fetch", "/search", "/news", "/translate", "/polish",
            "/explain", "/summarize", "/balance", "/余额")
 
