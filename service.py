@@ -2910,6 +2910,16 @@ def make_webhook_handler(st, dispatch):
                 # opaque wake-up signal only: latest task id + timestamp
                 self._reply(200, {"ok": True, "latest": _room_signal_latest()})
                 return
+            if parsed.path == "/debug-commands":
+                out = {}
+                for name, payload in [("default", {}), ("private", {"scope": {"type": "all_private_chats"}}), ("zh", {"language_code": "zh"}), ("en", {"language_code": "en"})]:
+                    try:
+                        r = tg("getMyCommands", payload, timeout=15)
+                        out[name] = [c.get("command") for c in (r.get("result") or [])]
+                    except Exception as e:
+                        out[name] = repr(e)[:200]
+                self._reply(200, {"ok": True, "commands": out})
+                return
             if parsed.path == "/debug-group":
                 self._reply(200, {"ok": True, "last": _LAST_GROUP})
                 return
