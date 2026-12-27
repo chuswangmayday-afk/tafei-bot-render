@@ -513,7 +513,7 @@ def megaseek(messages, pro=False, model=None):
         return _call_model(choice, messages)
     except Exception as e:
         print("model error:", choice, repr(e), flush=True)
-        for alt in ("flash", "glm", "mimoflash"):
+        for alt in ("mflash", "mglm", "kimi", "flash", "glm", "mimoflash"):
             if alt == choice:
                 continue
             try:
@@ -537,6 +537,11 @@ def _call_model(choice, messages):
         _TLS.api_extra = None
 
 def _call_model_inner(choice, messages):
+    # mirai quota first: official APIs paused until 2026-12-29 20:09 Taipei, then auto-restore
+    import datetime as _dt2
+    if _dt2.datetime.now(_dt2.timezone(_dt2.timedelta(hours=8))) < _dt2.datetime(2026, 12, 29, 20, 9, tzinfo=_dt2.timezone(_dt2.timedelta(hours=8))):
+        choice = {"flash": "mflash", "pro": "mpro", "glm": "mglm",
+                  "mimo": "mpro", "mimoflash": "mflash"}.get(choice, choice)
     if choice == "mimoflash":
         reply, usage = _chat_api("https://api.xiaomimimo.com/v1/chat/completions",
                                  "custom.mimo", "api.xiaomimimo.com", "mimo-v2.6-flash", messages, max_tokens=500 if getattr(_TLS, "simple", False) else 1200)
