@@ -1155,6 +1155,30 @@ def handle(st, chat_id, user_id, text, msg=None):
              {"text": "🌤️ 天气", "callback_data": "cmd:/weather"}],
             [{"text": "🤖 切换模型", "callback_data": "cmd:/model"},
              {"text": "🩺 自检", "callback_data": "cmd:/selftest"}]]})
+    if cmd in ("/watchkw", "/关键词提醒", "/unwatchkw", "/取消关键词", "/watchuser", "/关注成员", "/unwatchuser", "/取消关注", "/watchlist", "/提醒列表"):
+        if not is_admin(st, user_id):
+            return "只有主人能设置提醒喵。"
+        kws = st.setdefault("watch_keywords", [])
+        users = st.setdefault("watch_users", [])
+        if cmd in ("/watchkw", "/关键词提醒"):
+            if not arg: return "用法：/watchkw 关键词（群里有人发含这个词的消息，我私聊提醒你）"
+            if arg not in kws: kws.append(arg)
+            save_state(st); return f"好喵，群里有人发「{arg}」我就私聊提醒你 🔔"
+        if cmd in ("/unwatchkw", "/取消关键词"):
+            if arg in kws: kws.remove(arg)
+            save_state(st); return f"已取消关键词「{arg}」"
+        if cmd in ("/watchuser", "/关注成员"):
+            name = arg.lstrip("@").lower()
+            if not name: return "用法：/watchuser @用户名（他在群里发消息我就私聊提醒你）"
+            if name not in users: users.append(name)
+            save_state(st); return f"好喵，@{name} 在群里发消息我就私聊提醒你 🔔"
+        if cmd in ("/unwatchuser", "/取消关注"):
+            name = arg.lstrip("@").lower()
+            if name in users: users.remove(name)
+            save_state(st); return f"已取消关注 @{name}"
+        return ("🔔 提醒设置\n关键词：" + ("、".join(kws) or "无") +
+                "\n关注成员：" + ("、".join("@" + u for u in users) or "无") +
+                "\n设置：/watchkw 词、/watchuser @用户名；取消：/unwatchkw 词、/unwatchuser @用户名")
     if cmd == "/id":
         return f"你的 user id 是 {user_id}，当前 chat id 是 {chat_id}"
     if cmd == "/reset":
@@ -2579,6 +2603,22 @@ def handle_update(st, upd):
                     else "文件" if msg.get("document") else "视频" if msg.get("video") else "消息")
             send(chat_id, f"收到{kind}啦喵 🐱 塔菲暂时看不懂{kind}内容，你打字告诉塔菲想问什么喵。图片可以直接发，塔菲看得懂。")
         return
+    # keyword / watched-member alerts -> DM owner (needs privacy mode off)
+    if is_group and text and user_id != st.get("owner"):
+        try:
+            hits = [k for k in st.get("watch_keywords", []) if k.lower() in text.lower()]
+            uname_l = ((msg.get("from") or {}).get("username") or "").lower()
+            watched = uname_l in st.get("watch_users", [])
+            if hits or watched:
+                last = st.setdefault("watch_alert_at", {})
+                key = f"{chat_id}:{uname_l}:{'|'.join(hits)}"
+                if time.time() - last.get(key, 0) > 60:
+                    last[key] = time.time(); save_state(st)
+                    who = (msg.get("from") or {}).get("first_name", "") + (f" (@{uname_l})" if uname_l else "")
+                    why = ("关键词「" + "、".join(hits) + "」") if hits else "关注成员发言"
+                    send(st["owner"], f"🔔 {why}\n群：{chat.get('title','')}\n{who}：{text[:500]}")
+        except Exception as e:
+            print("watch alert error:", repr(e), flush=True)
     # anti-spam / anti-link for non-owner group members
     if is_group and not is_admin(st, user_id):
         g = st["groups"].get(str(chat_id), {})
@@ -2735,7 +2775,7 @@ def make_webhook_handler(st, dispatch):
                 self._reply(200, {"ok": True, "last": _LAST_GROUP})
                 return
             if parsed.path in ("/", "/health"):
-                self._reply(200, {"ok": True, "version": "2026-12-27-mention3", "bot": BOT_USERNAME,
+                self._reply(200, {"ok": True, "version": "2026-12-27-watch", "bot": BOT_USERNAME,
                                   "mode": "webhook",
                                   "state": "upstash" if _upstash_configured() else "local-file"})
                 return
