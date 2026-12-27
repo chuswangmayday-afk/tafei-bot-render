@@ -2463,7 +2463,7 @@ def _bootstrap():
     save_state(st)
     try:
         tg("setMyName", {"name": "塔菲"}, timeout=15)
-        tg("setMyCommands", {"commands": [
+        _cmds = [
             {"command": "help", "description": "🏠 主页（点按钮选功能）"},
             {"command": "model", "description": "🤖 选模型（按公司）"},
             {"command": "search", "description": "🔍 联网搜索"},
@@ -2474,7 +2474,13 @@ def _bootstrap():
             {"command": "weather", "description": "🌤️ 天气"},
             {"command": "status", "description": "📊 状态"},
             {"command": "reset", "description": "🧹 清除对话记忆"},
-        ]}, timeout=15)
+        ]
+        for _scope in (None, {"type": "all_private_chats"}, {"type": "all_group_chats"}, {"type": "all_chat_administrators"}):
+            _payload = {"commands": _cmds}
+            if _scope: _payload["scope"] = _scope
+            tg("setMyCommands", _payload, timeout=15)
+            for _lang in ("zh", "en"):
+                tg("setMyCommands", {**_payload, "language_code": _lang}, timeout=15)
     except Exception:
         pass
     print(f"[{time.strftime('%m-%d %H:%M:%S')}] bot service started, owner: {st['owner']}, boot #{boots['n']} today", flush=True)
