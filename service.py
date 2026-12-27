@@ -788,25 +788,32 @@ HELP_PAGES = {
     "model": """🤖 模型
 /model 按公司选模型（标 API 来源）
 直接说「使用glm模型回答」也能切
-/opus /sonnet /kimi /qwen /rp 问题 = 临时用那个模型""",
+临时用：/opus /sonnet /sonnet5 /kimi /mpro /mflash /qwen /hy3 /mglm /rp /pro /glm /mimo /mimoflash 问题""",
     "tools": """🧰 工具
-/search 关键词 联网搜索
+/search 关键词 联网搜索，/news 新闻
 /fetch 链接 抓网页总结
-/rate usd cny 汇率，/weather 城市 天气
-/translate 内容 翻译，/polish 润色，/explain 讲解
-/qr 内容 二维码，/tts 文字 语音""",
+/translate 内容 翻译，/polish 润色，/explain 讲解，/summarize 总结
+/rate usd cny 汇率，/convert 100 usd cny 换算，/calc 算式
+/weather 城市 天气，/aqi 空气，/city 城市信息
+/qr 内容 二维码，/tts 文字 语音，/q 引用贴纸
+/bin 卡BIN，/dns 域名，/ip 查IP，/password 随机密码
+/poll 问题|选项1|选项2 投票，/roll 掷骰""",
     "life": """📅 生活
-/todo 内容 加待办，/todos 查看
-/remind 30 喝水 定时提醒
-/remember 内容 让我记住，/memories 查看
-/spend 金额 用途 记账，/checkin 打卡""",
+/todo 内容 加待办，/todos 查看，/done 编号 完成，/deltodo 编号 删除
+/remind 时间 内容 提醒，/reminders 列表，/daily 08:00 每日简报
+/remember 内容 记住，/memories 查看，/forget 编号 忘掉，/find 关键词 搜记忆
+/spend 金额 用途 记账，/spends 查支出，/checkin 打卡
+/countdown 日期 名称 倒计时，/pomo 番茄钟，/brief 简报，/weekly 周报""",
     "group": """👥 群聊
 群里 @我、回复我或发指令我都会回，3 分钟后自动删
-/watchkw 词 关键词提醒，/watchuser @人 成员提醒
-群管理：/ban /kick /mute /pin /del（需管理员）""",
+/watchkw 词 关键词提醒，/unwatchkw 取消，/watchuser @人 成员提醒，/watchlist 查看
+群管理（需管理员）：/ban /unban /kick /mute 60 /unmute /warn /pin /del /purge 20 /slow 10
+/rules 群规，/setrules 内容，/welcome 内容，/antilink on|off，/antispam on|off
+/admins 管理员，/info 成员信息，/allow 授权，/disallow 取消，/allowed 查看""",
     "mine": """⚙️ 我的
 /status 状态，/balance 余额，/usage 用量
-/reset 清除对话记忆，/backup 备份""",
+/reset 清除对话记忆，/backup 备份，/export 导出
+/voicemode on 语音回复，/privacy 隐私，/selftest 自检，/version 版本，/speed 测速，/rss 订阅，/shortcuts 快捷方式，/errors 错误记录""",
 }
 def _help_menu():
     return {"inline_keyboard": [
