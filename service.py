@@ -38,7 +38,8 @@ _ENV_KEYS = {"custom.deepseek2": "DEEPSEEK_API_KEY",
              "custom.glm": "GLM_API_KEY",
              "custom.mimo": "MIMO_API_KEY",
              "custom.mwapi": "MWAPI_API_KEY",
-             "custom.mirai": "MIRAI_API_KEY"}
+             "custom.mirai": "MIRAI_API_KEY",
+             "custom.routerplus": "ROUTERPLUS_API_KEY"}
 def _env_key(credential):
     name = _ENV_KEYS.get(credential)
     return (os.environ.get(name, "").strip() or None) if name else None
@@ -386,6 +387,7 @@ MODELS = {
     "qwen": "Qwen3.8 Max (mirai)",
     "hy3": "混元 hy3 (mirai)",
     "mglm": "GLM-5.3-Flash (mirai)",
+    "rp": "DeepSeek V4.1 Flash (RouterPlus)",
 }
 
 ROUTING_RULES = """多模型协作规则：GLM-5.3-Flash 负责中文写作/润色/总结/规划/审查/日常问答；DeepSeek-V4.1-Flash 负责编码/推理/排障/数学。DeepSeek-V4-Pro 默认禁用，仅用户明确点名时单次使用，之后自动回落。"""
@@ -557,6 +559,10 @@ def _call_model_inner(choice, messages):
     _mirai = {"kimi": ("kimi-k3", "Kimi"), "mpro": ("deepseek-v4-pro", "DeepSeek Pro"),
               "mflash": ("deepseek-v4-flash", "DeepSeek Flash"), "qwen": ("qwen3.8-max", "Qwen"),
               "hy3": ("hy3", "混元"), "mglm": ("glm-5.3-flash", "GLM")}
+    if choice == "rp":
+        reply, usage = _chat_api("https://api.routerplus.com/v1/chat/completions",
+                                 "custom.routerplus", "api.routerplus.com", "deepseek/deepseek-v4.1-flash-1214", messages, max_tokens=1500)
+        return reply + f"\n【RouterPlus·{cost_line('deepseek-v4.1-flash', usage)}】"
     if choice in _mirai:
         _mid, _label = _mirai[choice]
         reply, usage = _chat_api("https://api.miraiapi.com/v1/chat/completions",
@@ -1783,7 +1789,7 @@ def handle(st, chat_id, user_id, text, msg=None):
         choice = arg.lower().replace("-", "").replace("_", "")
         if choice == "pro":
             return "DS Pro 是锁定模型，只能用 /pro 问题 单次调用，不能设为默认喵。"
-        aliases = {"auto": "auto", "flash": "flash", "glm": "glm", "glm53": "glm", "mimo": "mimo", "mimoflash": "mimoflash", "mf": "mimoflash", "opus": "opus", "sonnet": "sonnet", "sonnet5": "sonnet5", "claude": "opus", "kimi": "kimi", "mpro": "mpro", "mflash": "mflash", "qwen": "qwen", "hy3": "hy3", "mglm": "mglm"}
+        aliases = {"auto": "auto", "flash": "flash", "glm": "glm", "glm53": "glm", "mimo": "mimo", "mimoflash": "mimoflash", "mf": "mimoflash", "opus": "opus", "sonnet": "sonnet", "sonnet5": "sonnet5", "claude": "opus", "kimi": "kimi", "mpro": "mpro", "mflash": "mflash", "qwen": "qwen", "hy3": "hy3", "mglm": "mglm", "rp": "rp", "routerplus": "rp"}
         if choice in aliases:
             st["default_model"] = aliases[choice]; save_state(st)
             return f"已切换默认模型为 {MODELS[aliases[choice]]}。"
@@ -1875,7 +1881,7 @@ def handle(st, chat_id, user_id, text, msg=None):
         return megaseek([{"role": "system", "content": SYSTEM},
                          {"role": "user", "content": arg}], model="mimoflash")
     _mirai_cmds = {"/kimi": "kimi", "/mpro": "mpro", "/mflash": "mflash",
-                   "/qwen": "qwen", "/hy3": "hy3", "/mglm": "mglm"}
+                   "/qwen": "qwen", "/hy3": "hy3", "/mglm": "mglm", "/rp": "rp"}
     if cmd in _mirai_cmds:
         if not arg:
             return taffy_err("你没写问题", f"{cmd} 你的问题")
@@ -2281,7 +2287,7 @@ def _is_instant(text):
     if re.fullmatch(r"(我叫|我喜欢|我住在|我的生日是|我最喜欢|我讨厌)[^，。！？!?]{1,40}[。！!？? ]?", t): return True
     return False
 
-AI_CMDS = ("/ask", "/问", "/opus", "/sonnet", "/sonnet5", "/kimi", "/mpro", "/mflash", "/qwen", "/hy3", "/mglm", "/glm", "/mimo", "/mimoflash", "/mf", "/pro",
+AI_CMDS = ("/ask", "/问", "/opus", "/sonnet", "/sonnet5", "/kimi", "/mpro", "/mflash", "/qwen", "/hy3", "/mglm", "/rp", "/glm", "/mimo", "/mimoflash", "/mf", "/pro",
            "/fetch", "/search", "/news", "/translate", "/polish",
            "/explain", "/summarize", "/balance", "/余额")
 
