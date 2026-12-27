@@ -390,6 +390,27 @@ MODELS = {
     "rp": "DeepSeek V4.1 Flash (RouterPlus)",
 }
 
+
+MODEL_GROUPS = [
+    ("auto", "🤖 自动调度", [("auto", "自动调度 · 官方混合")]),
+    ("deepseek", "DeepSeek 公司", [("flash", "V4.1 Flash · 官方"), ("mflash", "V4 Flash · mirai"), ("mpro", "V4 Pro · mirai"), ("rp", "V4.1 Flash · RouterPlus")]),
+    ("anthropic", "Anthropic 公司", [("opus", "Claude Opus 5.5 · mwapi"), ("sonnet", "Claude Sonnet 4.6 · mwapi"), ("sonnet5", "Claude Sonnet 5 · mwapi")]),
+    ("zhipu", "智谱公司", [("glm", "GLM-5.3-Flash · 官方"), ("mglm", "GLM-5.3-Flash · mirai")]),
+    ("xiaomi", "小米公司", [("mimo", "MiMo-V2.6-Pro · 官方"), ("mimoflash", "MiMo-V2.6-Flash · 官方")]),
+    ("moonshot", "月之暗面公司", [("kimi", "Kimi K3 · mirai")]),
+    ("alibaba", "阿里公司", [("qwen", "Qwen3.8 Max · mirai")]),
+    ("tencent", "腾讯公司", [("hy3", "混元 hy3 · mirai")]),
+]
+def _model_menu():
+    return {"inline_keyboard": [[{"text": name, "callback_data": f"mgroup:{key}"}] for key, name, _ in MODEL_GROUPS]}
+def _model_group_menu(key):
+    for k, name, items in MODEL_GROUPS:
+        if k == key:
+            rows = [[{"text": label, "callback_data": f"model:{mid}"}] for mid, label in items]
+            rows.append([{"text": "⬅️ 返回公司列表", "callback_data": "mgroup:root"}])
+            return name, {"inline_keyboard": rows}
+    return None, _model_menu()
+
 ROUTING_RULES = """多模型协作规则：GLM-5.3-Flash 负责中文写作/润色/总结/规划/审查/日常问答；DeepSeek-V4.1-Flash 负责编码/推理/排障/数学。DeepSeek-V4-Pro 默认禁用，仅用户明确点名时单次使用，之后自动回落。"""
 
 def classify_task(text):
@@ -1794,22 +1815,7 @@ def handle(st, chat_id, user_id, text, msg=None):
             st["default_model"] = aliases[choice]; save_state(st)
             return f"已切换默认模型为 {MODELS[aliases[choice]]}。"
         current = MODELS.get(st.get("default_model", "flash"), "DeepSeek V4.1 Flash")
-        return (f"当前默认模型：{current}\n点按钮切换，或发 /model auto、/model flash、/model glm、/model mimo（DS Pro 锁定，仅 /pro 单次授权）。\n/pro 问题 临时用 DeepSeek Pro，/glm 问题 临时用 GLM-5.3-Flash。",
-                {"inline_keyboard": [
-                    [{"text": "自动调度", "callback_data": "model:auto"}],
-                    [{"text": "DeepSeek Flash", "callback_data": "model:flash"},
-                     {"text": "GLM-5.3-Flash", "callback_data": "model:glm"}],
-                    [{"text": "MiMo-V2.6-Pro", "callback_data": "model:mimo"},
-                     {"text": "MiMo-V2.6-Flash", "callback_data": "model:mimoflash"}],
-                    [{"text": "Claude Opus 5.5", "callback_data": "model:opus"}],
-                    [{"text": "Claude Sonnet 4.6", "callback_data": "model:sonnet"},
-                     {"text": "Claude Sonnet 5", "callback_data": "model:sonnet5"}],
-                    [{"text": "Kimi K3", "callback_data": "model:kimi"},
-                     {"text": "DS V4 Pro", "callback_data": "model:mpro"}],
-                    [{"text": "DS V4 Flash", "callback_data": "model:mflash"},
-                     {"text": "Qwen3.8 Max", "callback_data": "model:qwen"}],
-                    [{"text": "混元 hy3", "callback_data": "model:hy3"},
-                     {"text": "GLM-5.3-Flash", "callback_data": "model:mglm"}]]})
+        return (f"当前默认模型：{current}\n先选公司，再选模型（按钮后是 API 来源）。", _model_menu())
     if cmd == "/bin":
         digits = re.sub(r"\D", "", arg)
         if len(digits) < 6:
@@ -2239,6 +2245,16 @@ def handle_callback(st, cb):
             send(chat_id, f"{'✅ 完成' if todo['done'] else '↩️ 恢复'}：{todo['text']}")
         except Exception:
             pass
+        return
+    if data.startswith("mgroup:"):
+        if not is_admin(st, user_id):
+            return
+        key = data.split(":", 1)[1]
+        if key == "root":
+            send(chat_id, "先选公司，再选模型（按钮后是 API 来源）。", markup=_model_menu())
+        else:
+            name, markup = _model_group_menu(key)
+            send(chat_id, f"{name}：选模型（按钮后是 API 来源）", markup=markup)
         return
     if data.startswith("model:"):
         if not is_admin(st, user_id):
