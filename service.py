@@ -781,16 +781,38 @@ def fetch_page(url, timeout=45):
     _FETCH_CACHE[url] = (time.time(), text)
     return text
 
-HELP = """我是塔菲 🐟 直接发消息就能聊天。
-/fetch 链接 抓取网页并总结
+HELP = """我是塔菲 🐟 直接发消息就能聊天，不用记指令。
+发链接自动总结、发图片自动看图、发文件自动读。
+点下面按钮选功能就行 👇"""
+HELP_PAGES = {
+    "model": """🤖 模型
+/model 按公司选模型（标 API 来源）
+直接说「使用glm模型回答」也能切
+/opus /sonnet /kimi /qwen /rp 问题 = 临时用那个模型""",
+    "tools": """🧰 工具
 /search 关键词 联网搜索
+/fetch 链接 抓网页总结
+/rate usd cny 汇率，/weather 城市 天气
+/translate 内容 翻译，/polish 润色，/explain 讲解
+/qr 内容 二维码，/tts 文字 语音""",
+    "life": """📅 生活
+/todo 内容 加待办，/todos 查看
+/remind 30 喝水 定时提醒
 /remember 内容 让我记住，/memories 查看
-/todo 内容 加待办，/todos 查看，/done 编号 完成
-/remind 时间 内容 定时提醒，如 /remind 30 喝水、/remind 2小时 开会
-/reset 清除对话记忆，/status 查看状态，/deltodo 编号 删待办，/forget 编号 忘掉一条记忆，/reminders 提醒列表，/daily 08:00 每日简报，/voicemode on 语音回复，/find 关键词 搜记忆，/qr 内容 二维码，/poll 问题|选项1|选项2 投票，/countdown 日期 名称 倒计时，/spend 金额 用途 记账，/spends 查支出，/checkin 打卡，/dns /ip 网络工具，/password 随机密码；直接发链接自动总结、发文件自动读、问几点/算式/汇率/天气秒回
-AI 工具：/translate 内容 翻译，/polish 内容 润色，/explain 内容 讲解，/summarize 总结（可回复长消息），/weather 城市 天气，/calc 算式 计算，/convert 100 usd cny 换算，/rate usd cny 汇率，/news 新闻，/pro 难题 用DS Pro，/glm 用GLM，/mimo 用MiMo Pro，/mimoflash 用MiMo Flash，/model 切换模型，/balance 查余额，/usage 用量，/q 引用贴纸，/bin 卡BIN，/tts 语音；直接发图片可以看图回答（群聊需配 /ask 说明）。\n群聊里我发的消息 3 分钟后自动删除，私聊不删除。
-群管理（仅主人，需把我设为群管理员）：回复某人消息发 /ban 封禁，/unban 解封，/kick 踢出，/mute 60 禁言，/unmute 解除，/warn 警告（3次自动封），/pin 置顶，/del 删除，/purge 20 批量删最近20条，/slow 10 慢速模式，/rules 群规，/setrules 内容，/welcome 内容 设置欢迎语，/antilink on|off 链接过滤，/antispam on|off 防刷屏，/admins 管理员列表，/info 查看成员信息（回复消息）。
-私聊不用指令、不用 @我，你发的每条消息我都会快速回复，还可以直接说「使用glm模型回答」或「使用ds模型回答」切换模型（仅私聊）。群聊里发指令、@我或回复我的消息，我都会回复。主人回复某人消息发 /allow 可授权他人使用，/disallow 取消，/allowed 查看。"""
+/spend 金额 用途 记账，/checkin 打卡""",
+    "group": """👥 群聊
+群里 @我、回复我或发指令我都会回，3 分钟后自动删
+/watchkw 词 关键词提醒，/watchuser @人 成员提醒
+群管理：/ban /kick /mute /pin /del（需管理员）""",
+    "mine": """⚙️ 我的
+/status 状态，/balance 余额，/usage 用量
+/reset 清除对话记忆，/backup 备份""",
+}
+def _help_menu():
+    return {"inline_keyboard": [
+        [{"text": "🤖 模型", "callback_data": "cmd:/model"}, {"text": "🧰 工具", "callback_data": "help:tools"}],
+        [{"text": "📅 生活", "callback_data": "help:life"}, {"text": "👥 群聊", "callback_data": "help:group"}],
+        [{"text": "⚙️ 我的", "callback_data": "help:mine"}, {"text": "📊 状态", "callback_data": "cmd:/status"}]]}
 
 
 CURRENCIES = {"usd": "USD", "美元": "USD", "cny": "CNY", "人民币": "CNY", "rmb": "CNY",
@@ -1215,13 +1237,7 @@ def handle(st, chat_id, user_id, text, msg=None):
     if cmd in ("/password", "/balance", "/余额", "/backup", "/errors", "/export") and chat_id < 0:
         return "这个涉及隐私，只能私聊里用喵。"
     if cmd in ("/start", "/help"):
-        return (HELP, {"inline_keyboard": [
-            [{"text": "📊 状态", "callback_data": "cmd:/status"},
-             {"text": "💰 余额", "callback_data": "cmd:/balance"}],
-            [{"text": "✅ 待办", "callback_data": "cmd:/todos"},
-             {"text": "🌤️ 天气", "callback_data": "cmd:/weather"}],
-            [{"text": "🤖 切换模型", "callback_data": "cmd:/model"},
-             {"text": "🩺 自检", "callback_data": "cmd:/selftest"}]]})
+        return (HELP, _help_menu())
     if cmd in ("/watchkw", "/关键词提醒", "/unwatchkw", "/取消关键词", "/watchuser", "/关注成员", "/unwatchuser", "/取消关注", "/watchlist", "/提醒列表"):
         if not is_admin(st, user_id):
             return "只有主人能设置提醒喵。"
@@ -2227,6 +2243,10 @@ def handle_callback(st, cb):
                                 "text": data[7:]})
         save_state(st)
         send(chat_id, "好，10 分钟后再提醒你喵 ⏰")
+        return
+    if data.startswith("help:"):
+        page = HELP_PAGES.get(data.split(":", 1)[1], HELP)
+        send(chat_id, page, markup={"inline_keyboard": [[{"text": "⬅️ 返回主页", "callback_data": "help:root"}]]})
         return
     if data.startswith("cmd:"):
         reply = handle(st, chat_id, user_id, data[4:], cb.get("message"))
