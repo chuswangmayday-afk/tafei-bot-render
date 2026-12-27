@@ -2912,6 +2912,10 @@ def make_webhook_handler(st, dispatch):
                 return
             if parsed.path == "/debug-commands":
                 out = {}
+                try:
+                    out["set_result"] = tg("setMyCommands", {"commands": [{"command": "help", "description": "主页"}, {"command": "model", "description": "选模型"}, {"command": "search", "description": "联网搜索"}, {"command": "fetch", "description": "抓网页总结"}, {"command": "todo", "description": "加待办"}, {"command": "remind", "description": "定时提醒"}, {"command": "rate", "description": "汇率"}, {"command": "weather", "description": "天气"}, {"command": "status", "description": "状态"}, {"command": "reset", "description": "清除对话记忆"}]}, timeout=15)
+                except Exception as e:
+                    out["set_error"] = repr(e)[:300]
                 for name, payload in [("default", {}), ("private", {"scope": {"type": "all_private_chats"}}), ("zh", {"language_code": "zh"}), ("en", {"language_code": "en"})]:
                     try:
                         r = tg("getMyCommands", payload, timeout=15)
