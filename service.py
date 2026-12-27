@@ -68,6 +68,7 @@ def chat_lock(chat_id):
         return _CHAT_LOCKS.setdefault(chat_id, threading.Lock())
 STATE = BASE / "state.json"
 BOT_USERNAME = "TaFeiYongChu_bot"
+_LAST_GROUP = {}
 SYSTEM = "你是「塔菲」，Telegram 上的个人 AI 助手，用永雏塔菲的语气说话：自称塔菲，句尾带喵，活泼可爱，偶尔说关注塔菲谢谢喵，但内容要准确简洁不啰嗦，简体中文。超出能力就坦白并给替代办法，不声称是真人。"
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -2598,7 +2599,13 @@ def handle_update(st, upd):
                     send(chat_id, f"🔇 {(msg.get('from') or {}).get('first_name','')} 刷屏，已禁言10分钟。")
                 except Exception: pass
                 return
+    if is_group:
+        _LAST_GROUP.update({"chat_type": chat.get("type"), "user_id": user_id,
+                            "owner": st.get("owner"), "text": (text or "")[:80],
+                            "entities": msg.get("entities"),
+                            "reply_from": ((msg.get("reply_to_message") or {}).get("from") or {}).get("username")})
     if is_group and user_id != st["owner"] and user_id not in st["allowed"] and user_id not in st.get("full_admins", []):
+        _LAST_GROUP["blocked"] = "not-owner"
         return
     # group: commands, @mention, or reply-to-bot; private: reply to everything
     if is_group and not text.strip().startswith("/"):
@@ -2607,7 +2614,9 @@ def handle_update(st, upd):
             for e in (msg.get("entities") or []))
         replied = msg.get("reply_to_message") or {}
         reply_to_bot = ((replied.get("from") or {}).get("username") or "").lower() == BOT_USERNAME.lower()
+        _LAST_GROUP.update({"mentioned": mentioned, "reply_to_bot": reply_to_bot})
         if not (mentioned or reply_to_bot):
+            _LAST_GROUP["blocked"] = "no-mention"
             return
         text = re.sub("@" + BOT_USERNAME, "", text, flags=re.I).strip() or "你好"
     if is_group:
@@ -2722,8 +2731,11 @@ def make_webhook_handler(st, dispatch):
                 # opaque wake-up signal only: latest task id + timestamp
                 self._reply(200, {"ok": True, "latest": _room_signal_latest()})
                 return
+            if parsed.path == "/debug-group":
+                self._reply(200, {"ok": True, "last": _LAST_GROUP})
+                return
             if parsed.path in ("/", "/health"):
-                self._reply(200, {"ok": True, "version": "2026-12-27-mention2", "bot": BOT_USERNAME,
+                self._reply(200, {"ok": True, "version": "2026-12-27-mention3", "bot": BOT_USERNAME,
                                   "mode": "webhook",
                                   "state": "upstash" if _upstash_configured() else "local-file"})
                 return
