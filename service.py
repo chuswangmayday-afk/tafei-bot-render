@@ -2245,8 +2245,11 @@ def handle_callback(st, cb):
         send(chat_id, "好，10 分钟后再提醒你喵 ⏰")
         return
     if data.startswith("help:"):
-        page = HELP_PAGES.get(data.split(":", 1)[1], HELP)
-        send(chat_id, page, markup={"inline_keyboard": [[{"text": "⬅️ 返回主页", "callback_data": "help:root"}]]})
+        key = data.split(":", 1)[1]
+        if key == "root":
+            send(chat_id, HELP, markup=_help_menu())
+        else:
+            send(chat_id, HELP_PAGES.get(key, HELP), markup={"inline_keyboard": [[{"text": "⬅️ 返回主页", "callback_data": "help:root"}]]})
         return
     if data.startswith("cmd:"):
         reply = handle(st, chat_id, user_id, data[4:], cb.get("message"))
