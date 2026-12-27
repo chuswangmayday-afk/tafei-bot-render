@@ -1759,7 +1759,7 @@ def handle(st, chat_id, user_id, text, msg=None):
         choice = arg.lower().replace("-", "").replace("_", "")
         if choice == "pro":
             return "DS Pro 是锁定模型，只能用 /pro 问题 单次调用，不能设为默认喵。"
-        aliases = {"auto": "auto", "flash": "flash", "glm": "glm", "glm53": "glm", "mimo": "mimo", "mimoflash": "mimoflash", "mf": "mimoflash"}
+        aliases = {"auto": "auto", "flash": "flash", "glm": "glm", "glm53": "glm", "mimo": "mimo", "mimoflash": "mimoflash", "mf": "mimoflash", "opus": "opus", "sonnet": "sonnet", "sonnet5": "sonnet5", "claude": "opus"}
         if choice in aliases:
             st["default_model"] = aliases[choice]; save_state(st)
             return f"已切换默认模型为 {MODELS[aliases[choice]]}。"
@@ -1770,7 +1770,10 @@ def handle(st, chat_id, user_id, text, msg=None):
                     [{"text": "DeepSeek Flash", "callback_data": "model:flash"},
                      {"text": "GLM-5.3-Flash", "callback_data": "model:glm"}],
                     [{"text": "MiMo-V2.6-Pro", "callback_data": "model:mimo"},
-                     {"text": "MiMo-V2.6-Flash", "callback_data": "model:mimoflash"}]]})
+                     {"text": "MiMo-V2.6-Flash", "callback_data": "model:mimoflash"}],
+                    [{"text": "Claude Opus 5.5", "callback_data": "model:opus"}],
+                    [{"text": "Claude Sonnet 4.6", "callback_data": "model:sonnet"},
+                     {"text": "Claude Sonnet 5", "callback_data": "model:sonnet5"}]]})
     if cmd == "/bin":
         digits = re.sub(r"\D", "", arg)
         if len(digits) < 6:
@@ -2115,7 +2118,7 @@ def handle(st, chat_id, user_id, text, msg=None):
     # "切换到glm模型/以后用ds" persistent (admin only)
     chosen = None
     low = text.lower()
-    model_alias = [("mimoflash", "mimoflash"), ("mimo flash", "mimoflash"), ("mimo", "mimo"), ("小米", "mimo"), ("glm", "glm"), ("ds", "flash"), ("deepseek", "flash"),
+    model_alias = [("sonnet5", "sonnet5"), ("sonnet 5", "sonnet5"), ("sonnet", "sonnet"), ("opus", "opus"), ("claude", "opus"), ("mimoflash", "mimoflash"), ("mimo flash", "mimoflash"), ("mimo", "mimo"), ("小米", "mimo"), ("glm", "glm"), ("ds", "flash"), ("deepseek", "flash"),
                    ("pro", "pro"), ("自动", "auto")]
     persistent = any(k in text for k in ["切换到", "换成", "以后用", "默认用", "一直用"])
     trigger = chat_id > 0 and (any(k in low for k in ["模型", "回答", "回复"]) or persistent)
@@ -2806,7 +2809,7 @@ def make_webhook_handler(st, dispatch):
                 self._reply(200, {"ok": True, "last": _LAST_GROUP})
                 return
             if parsed.path in ("/", "/health"):
-                self._reply(200, {"ok": True, "version": "2026-12-27-watch", "bot": BOT_USERNAME,
+                self._reply(200, {"ok": True, "version": "2026-12-27-claude", "bot": BOT_USERNAME,
                                   "mode": "webhook",
                                   "state": "upstash" if _upstash_configured() else "local-file"})
                 return
