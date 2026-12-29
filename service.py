@@ -381,26 +381,16 @@ MODELS = {
     "opus": "Claude Opus 5.5 (mwapi)",
     "sonnet": "Claude Sonnet 4.6 (mwapi)",
     "sonnet5": "Claude Sonnet 5 (mwapi)",
-    "kimi": "Kimi K3 (mirai)",
-    "mpro": "DeepSeek V4 Pro (mirai)",
-    "mflash": "DeepSeek V4 Flash (mirai)",
-    "qwen": "Qwen3.8 Max (mirai)",
-    "hy3": "混元 hy3 (mirai)",
-    "mglm": "GLM-5.3-Flash (mirai)",
-    "rp": "DeepSeek V4.1 Flash (RouterPlus)",
     "dpro": "DeepSeek V4 Pro (官方)",
 }
 
 
 MODEL_GROUPS = [
     ("auto", "🤖 自动调度", [("auto", "自动调度 · 官方混合")]),
-    ("deepseek", "DeepSeek 公司", [("flash", "V4.1 Flash · 官方"), ("mflash", "V4 Flash · mirai"), ("mpro", "V4 Pro · mirai"), ("rp", "V4.1 Flash · RouterPlus"), ("dpro", "V4 Pro · 官方")]),
+    ("deepseek", "DeepSeek 公司", [("flash", "V4.1 Flash · 官方"), ("dpro", "V4 Pro · 官方")]),
     ("anthropic", "Anthropic 公司", [("opus", "Claude Opus 5.5 · mwapi"), ("sonnet", "Claude Sonnet 4.6 · mwapi"), ("sonnet5", "Claude Sonnet 5 · mwapi")]),
-    ("zhipu", "智谱公司", [("glm", "GLM-5.3-Flash · 官方"), ("mglm", "GLM-5.3-Flash · mirai")]),
+    ("zhipu", "智谱公司", [("glm", "GLM-5.3-Flash · 官方")]),
     ("xiaomi", "小米公司", [("mimo", "MiMo-V2.6-Pro · 官方"), ("mimoflash", "MiMo-V2.6-Flash · 官方")]),
-    ("moonshot", "月之暗面公司", [("kimi", "Kimi K3 · mirai")]),
-    ("alibaba", "阿里公司", [("qwen", "Qwen3.8 Max · mirai")]),
-    ("tencent", "腾讯公司", [("hy3", "混元 hy3 · mirai")]),
 ]
 def _model_menu():
     return {"inline_keyboard": [[{"text": name, "callback_data": f"mgroup:{key}"}] for key, name, _ in MODEL_GROUPS]}
@@ -561,11 +551,6 @@ def _call_model(choice, messages):
         _TLS.api_extra = None
 
 def _call_model_inner(choice, messages):
-    # mirai quota first: official APIs paused until 2026-12-29 20:09 Taipei, then auto-restore
-    import datetime as _dt2
-    if _dt2.datetime.now(_dt2.timezone(_dt2.timedelta(hours=8))) < _dt2.datetime(2026, 12, 29, 20, 9, tzinfo=_dt2.timezone(_dt2.timedelta(hours=8))):
-        choice = {"flash": "mflash", "pro": "mpro", "glm": "mglm",
-                  "mimo": "mpro", "mimoflash": "mflash"}.get(choice, choice)
     if choice == "mimoflash":
         reply, usage = _chat_api("https://api.xiaomimimo.com/v1/chat/completions",
                                  "custom.mimo", "api.xiaomimimo.com", "mimo-v2.6-flash", messages, max_tokens=500 if getattr(_TLS, "simple", False) else 1200)
@@ -578,22 +563,6 @@ def _call_model_inner(choice, messages):
         reply, usage = _chat_api("https://open.bigmodel.cn/api/paas/v4/chat/completions",
                                  "custom.glm", "open.bigmodel.cn", "glm-5.3-flash", messages, max_tokens=600 if getattr(_TLS, "simple", False) else 1200)
         return reply + f"\n【GLM·{cost_line('glm-5.3-flash', usage)}】"
-    _mirai = {"kimi": ("kimi-k3", "Kimi"), "mpro": ("deepseek-v4-pro", "DeepSeek Pro"),
-              "mflash": ("deepseek-v4-flash", "DeepSeek Flash"), "qwen": ("qwen3.8-max", "Qwen"),
-              "hy3": ("hy3", "混元"), "mglm": ("glm-5.3-flash", "GLM")}
-    if choice == "rp":
-        reply, usage = _chat_api("https://api.routerplus.com/v1/chat/completions",
-                                 "custom.routerplus", "api.routerplus.com", "deepseek/deepseek-v4.1-flash-1214", messages, max_tokens=1500)
-        return reply + f"\n【RouterPlus·{cost_line('deepseek-v4.1-flash', usage)}】"
-    if choice in _mirai:
-        _mid, _label = _mirai[choice]
-        reply, usage = _chat_api("https://api.miraiapi.com/v1/chat/completions",
-                                 "custom.mirai", "api.miraiapi.com", _mid, messages, max_tokens=1500)
-        return reply + f"\n【{_label}·{cost_line(_mid, usage)}】"
-    if choice == "kimi-old":
-        reply, usage = _chat_api("https://api.miraiapi.com/v1/chat/completions",
-                                 "custom.mirai", "api.miraiapi.com", "kimi-k3", messages, max_tokens=1500)
-        return reply + f"\n【Kimi·{cost_line('kimi-k3', usage)}】"
     if choice == "sonnet5":
         reply, usage = _chat_api("https://api.mwapi.dev/v1/chat/completions",
                                  "custom.mwapi", "api.mwapi.dev", "claude-sonnet-5", messages, max_tokens=1500)
@@ -1841,7 +1810,7 @@ def handle(st, chat_id, user_id, text, msg=None):
         choice = arg.lower().replace("-", "").replace("_", "")
         if choice == "pro":
             return "DS Pro 是锁定模型，只能用 /pro 问题 单次调用，不能设为默认喵。"
-        aliases = {"auto": "auto", "flash": "flash", "glm": "glm", "glm53": "glm", "mimo": "mimo", "mimoflash": "mimoflash", "mf": "mimoflash", "opus": "opus", "sonnet": "sonnet", "sonnet5": "sonnet5", "claude": "opus", "kimi": "kimi", "mpro": "mpro", "mflash": "mflash", "qwen": "qwen", "hy3": "hy3", "mglm": "mglm", "rp": "rp", "routerplus": "rp", "dpro": "dpro"}
+        aliases = {"auto": "auto", "flash": "flash", "glm": "glm", "glm53": "glm", "mimo": "mimo", "mimoflash": "mimoflash", "mf": "mimoflash", "opus": "opus", "sonnet": "sonnet", "sonnet5": "sonnet5", "claude": "opus", "dpro": "dpro"}
         if choice in aliases:
             st["default_model"] = aliases[choice]; save_state(st)
             return f"已切换默认模型为 {MODELS[aliases[choice]]}。"
@@ -1917,8 +1886,7 @@ def handle(st, chat_id, user_id, text, msg=None):
             return taffy_err("你没写问题", "/mimoflash 你的问题")
         return megaseek([{"role": "system", "content": SYSTEM},
                          {"role": "user", "content": arg}], model="mimoflash")
-    _mirai_cmds = {"/kimi": "kimi", "/mpro": "mpro", "/mflash": "mflash",
-                   "/qwen": "qwen", "/hy3": "hy3", "/mglm": "mglm", "/rp": "rp", "/dpro": "dpro"}
+    _mirai_cmds = {"/dpro": "dpro"}
     if cmd in _mirai_cmds:
         if not arg:
             return taffy_err("你没写问题", f"{cmd} 你的问题")
@@ -1996,9 +1964,7 @@ def handle(st, chat_id, user_id, text, msg=None):
                 lines.append(f"GLM（智谱）：查询失败（{e}）")
         mimo_tokens = sum(v for k, v in st.get("usage", {}).items() if k.startswith("mimo"))
         lines.append(f"MiMo（小米）：已用 {mimo_tokens} tokens")
-        lines.append("RouterPlus：Pass $125 额度，2027-01-27 到期（已取消自动续费）")
         lines.append("mwapi Claude：约 $99.94（2026-12-27 查，30 天内用完）")
-        lines.append("mirai：50M tokens，2026-12-29 20:09 到期")
         total = 0
         for line in lines:
             m = re.search(r"：([\d.]+) (?:CNY|USD)", line)
