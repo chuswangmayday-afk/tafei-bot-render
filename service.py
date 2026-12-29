@@ -579,7 +579,7 @@ def _call_model_inner(choice, messages):
     if choice == "ny":
         reply, usage = _chat_api("https://2oneapi.de/v1/chat/completions",
                                  "custom.twoone", "2oneapi.de", "deepseek-flash", messages, max_tokens=1500)
-        return reply + "\n【跨年免费·¥0】"
+        return reply + "\n【deepseek-flash·跨年免费¥0】"
     _gpt = {"gpt63": "gpt-6.3-astra", "gpt62a": "gpt-6.2-astra", "gpt62s": "gpt-6.2-sol", "gpt6a": "gpt-6-astra", "gpt61s": "gpt-6.1-sol", "gpt56s": "gpt-5.6-sol"}
     if choice in _gpt:
         reply, usage = _chat_api("https://2oneapi.de/v1/chat/completions",
