@@ -39,7 +39,8 @@ _ENV_KEYS = {"custom.deepseek2": "DEEPSEEK_API_KEY",
              "custom.mimo": "MIMO_API_KEY",
              "custom.mwapi": "MWAPI_API_KEY",
              "custom.mirai": "MIRAI_API_KEY",
-             "custom.routerplus": "ROUTERPLUS_API_KEY"}
+             "custom.routerplus": "ROUTERPLUS_API_KEY",
+             "custom.twoone": "TWOONE_API_KEY", "custom.twoonegpt": "TWOONE_GPT_KEY"}
 def _env_key(credential):
     name = _ENV_KEYS.get(credential)
     return (os.environ.get(name, "").strip() or None) if name else None
@@ -382,14 +383,22 @@ MODELS = {
     "sonnet": "Claude Sonnet 4.6 (mwapi)",
     "sonnet5": "Claude Sonnet 5 (mwapi)",
     "dpro": "DeepSeek V4 Pro (官方)",
+    "ny": "DeepSeek Flash (跨年免费384M)",
+    "gpt63": "GPT-6.3 Astra (2one特惠)",
+    "gpt62a": "GPT-6.2 Astra (2one特惠)",
+    "gpt62s": "GPT-6.2 Sol (2one特惠)",
+    "gpt6a": "GPT-6 Astra (2one特惠)",
+    "gpt61s": "GPT-6.1 Sol (2one特惠)",
+    "gpt56s": "GPT-5.6 Sol (2one特惠)",
 }
 
 
 MODEL_GROUPS = [
     ("auto", "🤖 自动调度", [("auto", "自动调度 · 官方混合")]),
-    ("deepseek", "DeepSeek 公司", [("flash", "V4.1 Flash · 官方"), ("dpro", "V4 Pro · 官方")]),
+    ("deepseek", "DeepSeek 公司", [("flash", "V4.1 Flash · 官方"), ("dpro", "V4 Pro · 官方"), ("ny", "Flash · 跨年免费")]),
     ("anthropic", "Anthropic 公司", [("opus", "Claude Opus 5.5 · mwapi"), ("sonnet", "Claude Sonnet 4.6 · mwapi"), ("sonnet5", "Claude Sonnet 5 · mwapi")]),
     ("zhipu", "智谱公司", [("glm", "GLM-5.3-Flash · 官方")]),
+    ("openai", "OpenAI 公司", [("gpt63", "GPT-6.3 Astra · 2one特惠"), ("gpt62a", "GPT-6.2 Astra · 2one特惠"), ("gpt62s", "GPT-6.2 Sol · 2one特惠"), ("gpt6a", "GPT-6 Astra · 2one特惠"), ("gpt61s", "GPT-6.1 Sol · 2one特惠"), ("gpt56s", "GPT-5.6 Sol · 2one特惠")]),
     ("xiaomi", "小米公司", [("mimo", "MiMo-V2.6-Pro · 官方"), ("mimoflash", "MiMo-V2.6-Flash · 官方")]),
 ]
 def _model_menu():
@@ -563,6 +572,15 @@ def _call_model_inner(choice, messages):
         reply, usage = _chat_api("https://open.bigmodel.cn/api/paas/v4/chat/completions",
                                  "custom.glm", "open.bigmodel.cn", "glm-5.3-flash", messages, max_tokens=600 if getattr(_TLS, "simple", False) else 1200)
         return reply + f"\n【GLM·{cost_line('glm-5.3-flash', usage)}】"
+    if choice == "ny":
+        reply, usage = _chat_api("https://2oneapi.de/v1/chat/completions",
+                                 "custom.twoone", "2oneapi.de", "deepseek-flash", messages, max_tokens=1500)
+        return reply + "\n【跨年免费·¥0】"
+    _gpt = {"gpt63": "gpt-6.3-astra", "gpt62a": "gpt-6.2-astra", "gpt62s": "gpt-6.2-sol", "gpt6a": "gpt-6-astra", "gpt61s": "gpt-6.1-sol", "gpt56s": "gpt-5.6-sol"}
+    if choice in _gpt:
+        reply, usage = _chat_api("https://2oneapi.de/v1/chat/completions",
+                                 "custom.twoonegpt", "2oneapi.de", _gpt[choice], messages, max_tokens=1500)
+        return reply + f"\n【{_gpt[choice]}·{cost_line(_gpt[choice], usage)}】"
     if choice == "sonnet5":
         reply, usage = _chat_api("https://api.mwapi.dev/v1/chat/completions",
                                  "custom.mwapi", "api.mwapi.dev", "claude-sonnet-5", messages, max_tokens=1500)
@@ -1886,7 +1904,7 @@ def handle(st, chat_id, user_id, text, msg=None):
             return taffy_err("你没写问题", "/mimoflash 你的问题")
         return megaseek([{"role": "system", "content": SYSTEM},
                          {"role": "user", "content": arg}], model="mimoflash")
-    _mirai_cmds = {"/dpro": "dpro"}
+    _mirai_cmds = {"/dpro": "dpro", "/ny": "ny", "/gpt": "gpt63"}
     if cmd in _mirai_cmds:
         if not arg:
             return taffy_err("你没写问题", f"{cmd} 你的问题")
