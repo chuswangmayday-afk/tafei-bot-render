@@ -523,8 +523,12 @@ def megaseek(messages, pro=False, model=None):
     if choice == "auto":
         last_user = next((m["content"] for m in reversed(messages)
                           if m["role"] == "user" and isinstance(m["content"], str)), "")
-        choice = classify_task(last_user)
-        purpose = "编码/推理" if choice == "flash" else "中文/日常/规划"
+        import datetime as _dt
+        if _dt.datetime.now(_dt.timezone(_dt.timedelta(hours=8))) < _dt.datetime(2027,1,2,tzinfo=_dt.timezone(_dt.timedelta(hours=8))):
+            choice = "ny"; purpose = "跨年免费"
+        else:
+            choice = classify_task(last_user)
+            purpose = "编码/推理" if choice == "flash" else "中文/日常/规划"
     last_text = next((m["content"] for m in reversed(messages)
                       if m["role"] == "user" and isinstance(m["content"], str)), "")
     hard_kw = ["难题", "复杂", "深入", "详细分析", "推理", "证明", "推导", "代码", "编程",
